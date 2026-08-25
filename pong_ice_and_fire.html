@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ICE VS FIRE PONG // NEON ARENA ULTIMATE</title>
+<style>
+  :root{
+    --ice-1:#7df9ff;
+    --ice-2:#2fd8ff;
+    --ice-3:#0a6cff;
+    --fire-1:#fff36b;
+    --fire-2:#ff8a1e;
+    --fire-3:#ff2d2d;
+    --bg-0:#03040a;
+    --bg-1:#070912;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{
+    margin:0; padding:0; width:100%; height:100%;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(47,216,255,0.08), transparent 40%),
+      radial-gradient(circle at 80% 80%, rgba(255,45,45,0.08), transparent 40%),
+      var(--bg-0);
+    overflow:hidden;
+    font-family: 'Segoe UI', 'Trebuchet MS', Arial, sans-serif;
+    color:#fff;
+    touch-action:none;
+    user-select:none;
+  }
+  #app{
+    position:relative;
+    width:100%;
+    height:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+  }
+  #arena-wrap{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    width:100%;
+    height:100%;
+    max-width:1000px;
+    padding:10px;
+  }
+  #title{
+    font-size:clamp(14px,3vw,22px);
+    letter-spacing:3px;
+    font-weight:800;
+    text-align:center;
+    margin:4px 0 6px 0;
+    background:linear-gradient(90deg,var(--ice-1),#fff,var(--fire-2));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    text-shadow:0 0 20px rgba(255,255,255,0.15);
+  }
+  #subtitle{
+    font-size:clamp(9px,1.6vw,12px);
+    letter-spacing:4px;
+    opacity:0.55;
+    margin-bottom:8px;
+    text-align:center;
+  }
+  #scoreboard{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    width:100%;
+    max-width:900px;
+    padding:0 10px;
+    margin-bottom:6px;
+  }
+  .score-block{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    min-width:90px;
+  }
+  .score-label{
+    font-size:clamp(9px,1.6vw,12px);
+    letter-spacing:2px;
+    opacity:0.8;
+    font-weight:700;
+  }
+  #iceLabel{ color:var(--ice-1); text-shadow:0 0 8px var(--ice-2);}
+  #fireLabel{ color:var(--fire-2); text-shadow:0 0 8px var(--fire-3);}
+  .score-value{
+    font-size:clamp(28px,6vw,48px);
+    font-weight:900;
+    line-height:1;
+    transition:transform 0.15s ease;
+  }
+  #iceScore{ color:var(--ice-1); text-shadow:0 0 15px var(--ice-2), 0 0 30px var(--ice-3);}
+  #fireScore{ color:var(--fire-2); text-shadow:0 0 15px var(--fire-3), 0 0 30px var(--fire-3);}
+  .pulse{ animation:pulseScore 0.35s ease; }
+  @keyframes pulseScore{
+    0%{ transform:scale(1);}
+    40%{ transform:scale(1.5);}
+    100%{ transform:scale(1);}
+  }
+  .skill-track{
+    width:76px; height:6px; border-radius:4px;
+    background:rgba(255,255,255,0.1); margin-top:7px; overflow:hidden;
+  }
+  .skill-fill{ height:100%; width:0%; transition:width 0.1s linear; }
+  #iceSkillFill{ background:linear-gradient(90deg,var(--ice-3),var(--ice-1)); box-shadow:0 0 8px var(--ice-2); }
+  #fireSkillFill{ background:linear-gradient(90deg,var(--fire-3),var(--fire-1)); box-shadow:0 0 8px var(--fire-2); }
+  .skill-text{
+    font-size:8.5px; letter-spacing:0.5px; opacity:0.65; margin-top:4px;
+    font-weight:700; text-align:center; white-space:nowrap;
+  }
+  .skill-text.ready{ opacity:1; text-shadow:0 0 6px currentColor; }
+  #iceSkillText.ready{ color:var(--ice-1); }
+  #fireSkillText.ready{ color:var(--fire-2); }
+  #vsMid{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    font-size:clamp(10px,2vw,14px);
+    opacity:0.7;
+    font-weight:700;
+  }
+  #canvasHolder{
+    position:relative;
+    width:100%;
+    max-width:900px;
+    aspect-ratio: 16/9;
+    border-radius:14px;
+    overflow:hidden;
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.08),
+      0 0 40px rgba(47,216,255,0.15),
+      0 0 60px rgba(255,45,45,0.12) inset;
+    background: linear-gradient(180deg, rgba(10,12,24,0.9), rgba(4,5,12,0.95));
+  }
+  canvas{
+    display:block;
+    width:100%;
+    height:100%;
+    background:transparent;
+  }
+  #overlay{
+    position:absolute;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    background:rgba(3,4,10,0.72);
+    backdrop-filter: blur(2px);
+    z-index:5;
+    gap:10px;
+    padding:20px;
+  }
+  #overlay h2{
+    margin:0;
+    font-size:clamp(20px,4vw,34px);
+    letter-spacing:2px;
+    background:linear-gradient(90deg,var(--ice-1),#fff,var(--fire-2));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  #overlay p{
+    margin:0;
+    max-width:520px;
+    font-size:clamp(11px,1.8vw,14px);
+    opacity:0.8;
+    line-height:1.4;
+  }
+  .mode-select{ display:flex; gap:10px; margin:4px 0; }
+  .opt-btn{
+    padding:6px 14px; font-size:12px; font-weight:700; border-radius:20px; border:1px solid rgba(255,255,255,0.2);
+    background:rgba(255,255,255,0.05); color:#fff; cursor:pointer; transition:all 0.2s;
+  }
+  .opt-btn.active{ background:linear-gradient(90deg, rgba(47,216,255,0.4), rgba(255,45,45,0.4)); border-color:#fff; box-shadow:0 0 12px rgba(255,255,255,0.2); }
+
+  .btn{
+    padding:12px 28px;
+    font-size:clamp(13px,2vw,16px);
+    font-weight:800;
+    letter-spacing:1px;
+    border-radius:999px;
+    border:2px solid rgba(255,255,255,0.25);
+    background:linear-gradient(90deg, rgba(47,216,255,0.25), rgba(255,45,45,0.25));
+    color:#fff;
+    cursor:pointer;
+    box-shadow:0 0 20px rgba(255,255,255,0.15);
+    transition:transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn:hover{ transform:scale(1.06); box-shadow:0 0 30px rgba(255,255,255,0.3);}
+  .btn:active{ transform:scale(0.97); }
+  #controlsHint{
+    display:flex;
+    gap:20px;
+    font-size:clamp(9px,1.5vw,11px);
+    opacity:0.7;
+    flex-wrap:wrap;
+    justify-content:center;
+  }
+  #controlsHint span b{ color:var(--ice-1); }
+  #controlsHint span.fire b{ color:var(--fire-2); }
+
+  /* Touch controls */
+  #touchControls{
+    position:absolute;
+    inset:0;
+    display:none;
+    z-index:4;
+    pointer-events:none;
+  }
+  .touch-zone{
+    position:absolute;
+    top:0; bottom:0; width:22%;
+    display:flex; flex-direction:column; justify-content:space-between;
+    padding:10px; pointer-events:auto;
+  }
+  .touch-zone.left{ left:0; }
+  .touch-zone.right{ right:0; }
+  .touch-btn{
+    flex:1; margin:4px 0; border-radius:14px;
+    background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.15);
+    display:flex; align-items:center; justify-content:center;
+    font-size:22px; color:rgba(255,255,255,0.55); user-select:none;
+  }
+  .touch-btn.ability{ flex:0.6; font-size:11px; font-weight:800; background:rgba(255,255,255,0.08); }
+  .touch-zone.left .touch-btn{ box-shadow:0 0 12px rgba(47,216,255,0.15) inset; }
+  .touch-zone.right .touch-btn{ box-shadow:0 0 12px rgba(255,45,45,0.15) inset; }
+  .touch-btn.active{ background:rgba(255,255,255,0.18); color:#fff; }
+
+  #topControls{
+    position:absolute; top:8px; right:8px; z-index:6; display:flex; gap:8px;
+  }
+  #topControls button{
+    background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.2);
+    color:#fff; border-radius:50%; width:34px; height:34px;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; font-size:15px; padding:0;
+    transition:transform 0.12s ease, background 0.12s ease;
+  }
+  #topControls button:hover{ background:rgba(255,255,255,0.18); transform:scale(1.08); }
+  #topControls button:active{ transform:scale(0.92); }
+
+  #pauseOverlay{
+    position:absolute; inset:0; display:none;
+    align-items:center; justify-content:center;
+    background:rgba(3,4,10,0.78); backdrop-filter: blur(3px); z-index:7;
+  }
+  #pauseCard{ display:flex; flex-direction:column; align-items:center; gap:16px; padding:24px; }
+  #pauseCard h2{
+    margin:0; font-size:clamp(20px,4vw,30px); letter-spacing:3px;
+    background:linear-gradient(90deg,var(--ice-1),#fff,var(--fire-2));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  #pauseBtns{ display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+  .btn.ghost{ background:rgba(255,255,255,0.05); border:2px solid rgba(255,255,255,0.2); }
+
+  @media (pointer:coarse){ #touchControls{ display:block; } }
+  @media (max-height:480px){ #title{ margin:2px 0; } #subtitle{ margin-bottom:4px; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="arena-wrap">
+    <div id="title">❄ ICE VS FIRE PONG 🔥</div>
+    <div id="subtitle">NEON ARENA // FROST KINGDOM VS INFERNO EMPIRE</div>
+
+    <div id="scoreboard">
+      <div class="score-block">
+        <div class="score-label" id="iceLabel">ICE SCORES</div>
+        <div class="score-value" id="iceScore">0</div>
+        <div class="skill-track"><div class="skill-fill" id="iceSkillFill"></div></div>
+        <div class="skill-text ready" id="iceSkillText">❄ PODER LISTO</div>
+      </div>
+      <div id="vsMid">VS</div>
+      <div class="score-block">
+        <div class="score-label" id="fireLabel">FIRE SCORES</div>
+        <div class="score-value" id="fireScore">0</div>
+        <div class="skill-track"><div class="skill-fill" id="fireSkillFill"></div></div>
+        <div class="skill-text ready" id="fireSkillText">🔥 PODER LISTO</div>
+      </div>
+    </div>
+
+    <div id="canvasHolder">
+      <canvas id="game"></canvas>
+      <div id="topControls">
+        <button id="menuBtn" title="Menú Principal">🏠</button>
+        <button id="pauseToggle" title="Pausar">⏸</button>
+        <button id="restartBtn" title="Reiniciar">⟲</button>
+        <button id="soundToggle" title="Sonido">🔊</button>
+      </div>
+
+      <div id="pauseOverlay">
+        <div id="pauseCard">
+          <h2>⏸ PAUSA</h2>
+          <div id="pauseBtns">
+            <button class="btn" id="resumeBtn">▶ REANUDAR</button>
+            <button class="btn ghost" id="restartFromPauseBtn">⟲ REINICIAR</button>
+            <button class="btn ghost" id="menuFromPauseBtn">🏠 MENÚ PRINCIPAL</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="touchControls">
+        <div class="touch-zone left">
+          <div class="touch-btn" id="iceUp">▲</div>
+          <div class="touch-btn ability" id="iceSkill">❄ FREEZE</div>
+          <div class="touch-btn" id="iceDown">▼</div>
+        </div>
+        <div class="touch-zone right">
+          <div class="touch-btn" id="fireUp">▲</div>
+          <div class="touch-btn ability" id="fireSkill">🔥 DASH</div>
+          <div class="touch-btn" id="fireDown">▼</div>
+        </div>
+      </div>
+
+      <div id="overlay">
+        <h2>NEON ARENA</h2>
+        <p>Primero en llegar a <b>7 puntos</b> gana. Atrapa los Power-Ups y activa tus habilidades únicas.</p>
+        
+        <div style="font-size:11px; opacity:0.8; margin-top:2px;">MODO DE JUEGO:</div>
+        <div class="mode-select">
+          <button class="opt-btn active" id="btnMode2P">2 JUGADORES</button>
+          <button class="opt-btn" id="btnMode1P">1 JUGADOR (VS IA)</button>
+        </div>
+
+        <button class="btn" id="startBtn">▶ INICIAR BATALLA</button>
+        <div id="controlsHint">
+          <span>❄ HIELO: <b>W/S</b> (Poder: <b>ESPACIO</b>)</span>
+          <span class="fire">🔥 FUEGO: <b>↑/↓</b> (Poder: <b>ENTER</b>)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============ CANVAS SETUP ============ */
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const holder = document.getElementById('canvasHolder');
+
+  const BASE_W = 900, BASE_H = 506; 
+
+  function resize(){
+    const rect = holder.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(BASE_W * dpr);
+    canvas.height = Math.round(BASE_H * dpr);
+    canvas.style.width = rect.width + 'px';
+    canvas.style.height = rect.height + 'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  /* ============ GAME STATE ============ */
+  const WIN_SCORE = 7;
+  let gameMode = '2P';
+
+  const state = {
+    running:false,
+    paused:false,      
+    gamePaused:false,  
+    iceScore:0,
+    fireScore:0,
+    particles:[],
+    ambientParticles:[],
+    shake:0,
+    hitStop:0,
+    lastTime:0,
+    elapsed:0          
+  };
+
+  const difficulty = {
+    interval: 8,        
+    timer: 0,
+    ballStep: 20,
+    paddleStep: 20,
+    maxBallBase: 580,
+    maxPaddleSpeed: 750,
+    level: 0
+  };
+
+  function resetDifficulty(){
+    difficulty.timer = 0;
+    difficulty.level = 0;
+    ball.baseSpeed = 320;
+    ice.speed = 500;
+    fire.speed = 500;
+    ice.skillCooldown = 0;
+    fire.skillCooldown = 0;
+    ice.frozenTimer = 0;
+    fire.frozenTimer = 0;
+  }
+
+  function updateDifficulty(dt){
+    difficulty.timer += dt;
+    if(difficulty.timer >= difficulty.interval){
+      difficulty.timer = 0;
+      difficulty.level++;
+      ball.baseSpeed = Math.min(ball.baseSpeed + difficulty.ballStep, difficulty.maxBallBase);
+      ice.speed = Math.min(ice.speed + difficulty.paddleStep, difficulty.maxPaddleSpeed);
+      fire.speed = Math.min(fire.speed + difficulty.paddleStep, difficulty.maxPaddleSpeed);
+      if(ball.speed < ball.baseSpeed){
+        const ratio = ball.baseSpeed / Math.max(ball.speed, 0.01);
+        ball.vx *= ratio; ball.vy *= ratio;
+        ball.speed = ball.baseSpeed;
+      }
+    }
+  }
+
+  const paddleW = 16, paddleH = 100;
+  const paddleMargin = 26;
+
+  const ice = {
+    x: paddleMargin,
+    y: BASE_H/2 - paddleH/2,
+    w: paddleW,
+    h: paddleH,
+    vy:0,
+    speed:500,
+    up:false, down:false,
+    skillCooldown:0, frozenTimer:0, shield:false
+  };
+  const fire = {
+    x: BASE_W - paddleMargin - paddleW,
+    y: BASE_H/2 - paddleH/2,
+    w: paddleW,
+    h: paddleH,
+    vy:0,
+    speed:500,
+    up:false, down:false,
+    skillCooldown:0, frozenTimer:0, shield:false
+  };
+
+  const ball = {
+    x: BASE_W/2, y: BASE_H/2,
+    r: 9, baseR: 9,
+    vx:0, vy:0,
+    baseSpeed:320,
+    speed:320,
+    maxSpeed:920,
+    scaleX: 1, scaleY: 1,
+    trail:[],
+    doublePoints: false
+  };
+
+  const powerUp = {
+    x: 0, y: 0, r: 12, active: false, type: null, timer: 0
+  };
+
+  function spawnPowerUp() {
+    powerUp.x = BASE_W * 0.3 + Math.random() * (BASE_W * 0.4);
+    powerUp.y = 50 + Math.random() * (BASE_H - 100);
+    const types = ['GROW', 'DOUBLE', 'SHIELD'];
+    powerUp.type = types[Math.floor(Math.random() * types.length)];
+    powerUp.active = true;
+    powerUp.timer = 8;
+  }
+
+  function resetBall(direction){
+    ball.x = BASE_W/2;
+    ball.y = BASE_H/2;
+    ball.r = ball.baseR;
+    ball.speed = ball.baseSpeed;
+    ball.doublePoints = false;
+    const angle = (Math.random()*0.5 - 0.25);
+    const dir = direction || (Math.random() < 0.5 ? -1 : 1);
+    ball.vx = Math.cos(angle) * ball.speed * dir;
+    ball.vy = Math.sin(angle) * ball.speed;
+    ball.trail = [];
+  }
+  resetBall();
+
+  /* ============ AMBIENT BACKGROUND PARTICLES ============ */
+  function initAmbientParticles(){
+    state.ambientParticles = [];
+    for(let i=0; i<40; i++){
+      const isIce = Math.random() < 0.5;
+      state.ambientParticles.push({
+        x: isIce ? Math.random()*(BASE_W*0.45) : BASE_W*0.55 + Math.random()*(BASE_W*0.45),
+        y: Math.random()*BASE_H,
+        size: 1 + Math.random()*2.5,
+        speedY: isIce ? -(0.2 + Math.random()*0.5) : -(0.4 + Math.random()*0.8),
+        speedX: (Math.random()-0.5)*0.3,
+        alpha: 0.1 + Math.random()*0.5,
+        type: isIce ? 'ice' : 'fire'
+      });
+    }
+  }
+  initAmbientParticles();
+
+  function updateAmbientParticles(dt){
+    for(let p of state.ambientParticles){
+      p.y += p.speedY * dt * 60;
+      p.x += p.speedX * dt * 60;
+      if(p.y < -10){
+        p.y = BASE_H + 10;
+        p.x = p.type==='ice' ? Math.random()*(BASE_W*0.45) : BASE_W*0.55 + Math.random()*(BASE_W*0.45);
+      }
+    }
+  }
+
+  /* ============ AUDIO ORIGINAL ============ */
+  let audioCtx = null;
+  let musicOn = true;
+  let musicTimer = null;
+
+  function getAudioCtx(){
+    if(!audioCtx){
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    return audioCtx;
+  }
+
+  function triggerHaptic() {
+    if ("vibrate" in navigator) navigator.vibrate(20);
+  }
+
+  function playTone({freq=440, duration=0.12, type='sine', gain=0.15, slideTo=null, delay=0}){
+    if(!musicOn) return;
+    const ac = getAudioCtx();
+    const t0 = ac.currentTime + delay;
+    const osc = ac.createOscillator();
+    const g = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    if(slideTo){
+      osc.frequency.exponentialRampToValueAtTime(Math.max(slideTo,1), t0+duration);
+    }
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0+0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0+duration);
+    osc.connect(g).connect(ac.destination);
+    osc.start(t0);
+    osc.stop(t0+duration+0.02);
+  }
+
+  function playNoiseHit(gain=0.2, duration=0.15, filterFreq=1800){
+    if(!musicOn) return;
+    const ac = getAudioCtx();
+    const bufferSize = ac.sampleRate * duration;
+    const buffer = ac.createBuffer(1, bufferSize, ac.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++){
+      data[i] = (Math.random()*2-1) * (1 - i/bufferSize);
+    }
+    const noise = ac.createBufferSource();
+    noise.buffer = buffer;
+    const filter = ac.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = filterFreq;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(gain, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime+duration);
+    noise.connect(filter).connect(g).connect(ac.destination);
+    noise.start();
+  }
+
+  function sfxIceHit(){
+    triggerHaptic();
+    playTone({freq:520, slideTo:900, duration:0.12, type:'triangle', gain:0.18});
+    playNoiseHit(0.08,0.08,3200);
+  }
+  function sfxFireHit(){
+    triggerHaptic();
+    playTone({freq:180, slideTo:90, duration:0.14, type:'sawtooth', gain:0.18});
+    playNoiseHit(0.12,0.1,600);
+  }
+  function sfxWall(){
+    playTone({freq:700, slideTo:700, duration:0.06, type:'square', gain:0.08});
+  }
+  function sfxGoal(who){
+    if(who==='ice'){
+      playTone({freq:660, duration:0.15, type:'sine', gain:0.2});
+      playTone({freq:880, duration:0.2, type:'sine', gain:0.18, delay:0.1});
+      playTone({freq:1100, duration:0.25, type:'sine', gain:0.16, delay:0.2});
+    } else {
+      playTone({freq:220, duration:0.15, type:'sawtooth', gain:0.2});
+      playTone({freq:160, duration:0.2, type:'sawtooth', gain:0.18, delay:0.1});
+      playTone({freq:110, duration:0.3, type:'sawtooth', gain:0.16, delay:0.2});
+    }
+  }
+  function sfxWin(){
+    [0,1,2,3].forEach((i)=>{
+      playTone({freq:440+i*130, duration:0.22, type:'triangle', gain:0.16, delay:i*0.14});
+    });
+  }
+
+  const musicScale = [130.81,155.56,174.61,196.00,220.00,261.63,293.66]; 
+  let musicStep = 0;
+  function scheduleMusicStep(){
+    if(!musicOn){ return; }
+    const bassNote = musicScale[musicStep % musicScale.length] / 2;
+    playTone({freq:bassNote, duration:0.18, type:'square', gain:0.05});
+    if(musicStep % 2 === 0){
+      const leadNote = musicScale[(musicStep*3) % musicScale.length] * 2;
+      playTone({freq:leadNote, duration:0.09, type:'triangle', gain:0.04, delay:0.09});
+    }
+    musicStep++;
+    musicTimer = setTimeout(scheduleMusicStep, 220);
+  }
+  function startMusic(){
+    if(musicTimer) return;
+    scheduleMusicStep();
+  }
+  function stopMusic(){
+    if(musicTimer){ clearTimeout(musicTimer); musicTimer=null; }
+  }
+
+  document.getElementById('soundToggle').addEventListener('click', ()=>{
+    musicOn = !musicOn;
+    document.getElementById('soundToggle').textContent = musicOn ? '🔊' : '🔇';
+    if(musicOn){ getAudioCtx(); if(state.running) startMusic(); }
+    else { stopMusic(); }
+  });
+
+  /* ============ GAME PARTICLES ============ */
+  function spawnParticles(x,y,type,count){
+    count = count || 14;
+    for(let i=0;i<count;i++){
+      const angle = Math.random()*Math.PI*2;
+      const speed = 1.5 + Math.random()*3.5;
+      state.particles.push({
+        x,y,
+        vx:Math.cos(angle)*speed,
+        vy:Math.sin(angle)*speed,
+        life:1,
+        decay:0.02 + Math.random()*0.03,
+        size:2 + Math.random()*3,
+        type
+      });
+    }
+  }
+
+  function updateParticles(dt){
+    for(let i=state.particles.length-1;i>=0;i--){
+      const p = state.particles[i];
+      p.x += p.vx * dt * 60;
+      p.y += p.vy * dt * 60;
+      p.vy += p.type==='fire' ? -0.03 : 0.04;
+      p.vx *= 0.98;
+      p.life -= p.decay * dt * 60;
+      if(p.life <= 0) state.particles.splice(i,1);
+    }
+  }
+
+  function drawParticles(){
+    for(const p of state.particles){
+      ctx.save();
+      ctx.globalAlpha = Math.max(p.life,0);
+      if(p.type === 'ice'){
+        const grad = ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.size*2);
+        grad.addColorStop(0,'#e8ffff');
+        grad.addColorStop(1,'#2fd8ff');
+        ctx.fillStyle = grad;
+      } else {
+        const grad = ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.size*2);
+        grad.addColorStop(0,'#fff36b');
+        grad.addColorStop(1,'#ff2d2d');
+        ctx.fillStyle = grad;
+      }
+      ctx.shadowColor = p.type==='ice' ? '#2fd8ff' : '#ff5a1e';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  /* ============ INPUT & SKILLS ============ */
+  const keys = {};
+  window.addEventListener('keydown', (e)=>{
+    keys[e.key.toLowerCase()] = true;
+    if(['arrowup','arrowdown',' '].includes(e.key.toLowerCase())) e.preventDefault();
+    if(e.key === ' ') useSkill('ice');
+    if(e.key === 'Enter') useSkill('fire');
+  });
+  window.addEventListener('keyup', (e)=>{
+    keys[e.key.toLowerCase()] = false;
+  });
+
+  const ICE_SKILL_MAX = 10, FIRE_SKILL_MAX = 8;
+
+  function useSkill(player) {
+    if (player === 'ice' && ice.skillCooldown <= 0) {
+      fire.frozenTimer = 1.5; 
+      ice.skillCooldown = ICE_SKILL_MAX;
+      playTone({freq: 400, slideTo: 850, duration: 0.2, type: 'triangle', gain: 0.2});
+      spawnParticles(fire.x, fire.y + fire.h/2, 'ice', 25);
+    } else if (player === 'fire' && fire.skillCooldown <= 0) {
+      fire.y += clamp(ball.y - (fire.y + fire.h/2), -120, 120);
+      fire.skillCooldown = FIRE_SKILL_MAX;
+      playTone({freq: 200, slideTo: 550, duration: 0.2, type: 'sawtooth', gain: 0.2});
+      spawnParticles(fire.x, fire.y + fire.h/2, 'fire', 25);
+    }
+  }
+
+  /* ============ SKILL COOLDOWN UI ============ */
+  const iceSkillFillEl = document.getElementById('iceSkillFill');
+  const fireSkillFillEl = document.getElementById('fireSkillFill');
+  const iceSkillTextEl = document.getElementById('iceSkillText');
+  const fireSkillTextEl = document.getElementById('fireSkillText');
+  const iceTouchSkillBtn = document.getElementById('iceSkill');
+  const fireTouchSkillBtn = document.getElementById('fireSkill');
+
+  function updateSkillUI(){
+    const iceRatio = clamp(1 - ice.skillCooldown / ICE_SKILL_MAX, 0, 1);
+    const fireRatio = clamp(1 - fire.skillCooldown / FIRE_SKILL_MAX, 0, 1);
+    iceSkillFillEl.style.width = (iceRatio * 100) + '%';
+    fireSkillFillEl.style.width = (fireRatio * 100) + '%';
+
+    const iceReady = ice.skillCooldown <= 0;
+    const fireReady = fire.skillCooldown <= 0;
+
+    iceSkillTextEl.textContent = iceReady ? '❄ PODER LISTO' : `❄ RECARGA ${ice.skillCooldown.toFixed(1)}s`;
+    fireSkillTextEl.textContent = fireReady ? '🔥 PODER LISTO' : `🔥 RECARGA ${fire.skillCooldown.toFixed(1)}s`;
+    iceSkillTextEl.classList.toggle('ready', iceReady);
+    fireSkillTextEl.classList.toggle('ready', fireReady);
+
+    iceTouchSkillBtn.style.opacity = iceReady ? '1' : '0.4';
+    fireTouchSkillBtn.style.opacity = fireReady ? '1' : '0.4';
+  }
+
+  function updateInputFromKeys(){
+    ice.up = !!keys['w'];
+    ice.down = !!keys['s'];
+    fire.up = !!keys['arrowup'];
+    fire.down = !!keys['arrowdown'];
+  }
+
+  function bindTouchBtn(el, target, prop, skillUser){
+    const set = (val)=>{ target[prop]=val; el.classList.toggle('active', val); };
+    el.style.touchAction = 'none';
+    el.addEventListener('pointerdown', (e)=>{ 
+      e.preventDefault(); 
+      if(skillUser) useSkill(skillUser);
+      else { el.setPointerCapture && el.setPointerCapture(e.pointerId); set(true); }
+    }, {passive:false});
+    el.addEventListener('pointerup', (e)=>{ e.preventDefault(); set(false); }, {passive:false});
+    el.addEventListener('pointercancel', ()=> set(false));
+  }
+  bindTouchBtn(document.getElementById('iceUp'), ice, 'touchUp');
+  bindTouchBtn(document.getElementById('iceDown'), ice, 'touchDown');
+  bindTouchBtn(document.getElementById('iceSkill'), ice, '', 'ice');
+  bindTouchBtn(document.getElementById('fireUp'), fire, 'touchUp');
+  bindTouchBtn(document.getElementById('fireDown'), fire, 'touchDown');
+  bindTouchBtn(document.getElementById('fireSkill'), fire, '', 'fire');
+
+  function updateInputFromTouch(){
+    ice.up = ice.up || !!ice.touchUp;
+    ice.down = ice.down || !!ice.touchDown;
+    fire.up = fire.up || !!fire.touchUp;
+    fire.down = fire.down || !!fire.touchDown;
+  }
+
+  /* ============ IA BOT ============ */
+  function updateAI(dt) {
+    if (gameMode !== '1P') return;
+    const center = fire.y + fire.h / 2;
+    const target = ball.x > BASE_W * 0.35 ? ball.y : BASE_H / 2;
+    const diff = target - center;
+    if (Math.abs(diff) > 12) {
+      fire.up = diff < 0;
+      fire.down = diff > 0;
+    } else {
+      fire.up = false; fire.down = false;
+    }
+    if (fire.skillCooldown <= 0 && ball.vx > 0 && ball.x > BASE_W * 0.7 && Math.abs(diff) > 50) {
+      useSkill('fire');
+    }
+  }
+
+  /* ============ GAME LOGIC ============ */
+  function clamp(v,min,max){ return Math.max(min,Math.min(max,v)); }
+
+  function updatePaddle(p, dt){
+    if (p.frozenTimer > 0) {
+      p.frozenTimer -= dt;
+      return;
+    }
+    let dir = 0;
+    if(p.up) dir -= 1;
+    if(p.down) dir += 1;
+    p.vy = dir * p.speed;
+    p.y += p.vy * dt;
+    p.y = clamp(p.y, 0, BASE_H - p.h);
+    if (p.skillCooldown > 0) p.skillCooldown -= dt;
+  }
+
+  function paddleBounce(p, isLeft){
+    const relative = ((ball.y - (p.y + p.h/2)) / (p.h/2));
+    const clampedRel = clamp(relative, -1, 1);
+    const maxAngle = Math.PI/3.2; 
+    const angle = clampedRel * maxAngle;
+
+    ball.speed = Math.min(ball.speed * 1.06, ball.maxSpeed);
+    const dir = isLeft ? 1 : -1;
+    ball.vx = Math.cos(angle) * ball.speed * dir;
+    ball.vy = Math.sin(angle) * ball.speed;
+
+    ball.x = isLeft ? (p.x + p.w + ball.r + 1) : (p.x - ball.r - 1);
+
+    ball.scaleX = 1.4; ball.scaleY = 0.6;
+    state.hitStop = 0.03;
+
+    spawnParticles(ball.x, ball.y, isLeft ? 'ice' : 'fire', 18);
+    state.shake = 6;
+    if(isLeft) sfxIceHit(); else sfxFireHit();
+  }
+
+  function endRound(scorer){
+    const pts = ball.doublePoints ? 2 : 1;
+    if(scorer === 'ice'){
+      state.iceScore += pts;
+      pulseScore('iceScore');
+    } else {
+      state.fireScore += pts;
+      pulseScore('fireScore');
+    }
+    updateScoreboard();
+    sfxGoal(scorer);
+    spawnParticles(scorer==='ice' ? BASE_W-40 : 40, BASE_H/2, scorer==='ice'?'ice':'fire', 30);
+    state.shake = 14;
+
+    if(state.iceScore >= WIN_SCORE || state.fireScore >= WIN_SCORE){
+      endGame(scorer);
+    } else {
+      resetBall(scorer === 'ice' ? -1 : 1);
+      state.paused = true;
+      setTimeout(()=>{ state.paused = false; }, 700);
+    }
+  }
+
+  function endGame(winner){
+    state.running = false;
+    stopMusic();
+    sfxWin();
+    showOverlay(
+      winner === 'ice' ? '❄ FROST KINGDOM GANA' : '🔥 INFERNO EMPIRE GANA',
+      `Marcador final: ${state.iceScore} - ${state.fireScore}. ¡Pulsa para revancha!`,
+      'REVANCHA'
+    );
+  }
+
+  function updateBall(dt){
+    ball.scaleX += (1 - ball.scaleX) * 0.15;
+    ball.scaleY += (1 - ball.scaleY) * 0.15;
+
+    ball.trail.push({x:ball.x, y:ball.y});
+    if(ball.trail.length > 12) ball.trail.shift();
+
+    ball.x += ball.vx * dt;
+    ball.y += ball.vy * dt;
+
+    if(ball.y - ball.r <= 0){
+      ball.y = ball.r;
+      ball.vy *= -1;
+      sfxWall();
+      spawnParticles(ball.x, ball.y, ball.vx>0?'fire':'ice', 6);
+    } else if(ball.y + ball.r >= BASE_H){
+      ball.y = BASE_H - ball.r;
+      ball.vy *= -1;
+      sfxWall();
+      spawnParticles(ball.x, ball.y, ball.vx>0?'fire':'ice', 6);
+    }
+
+    if(ball.vx < 0 &&
+       ball.x - ball.r <= ice.x + ice.w &&
+       ball.x - ball.r >= ice.x - 20 &&
+       ball.y >= ice.y - ball.r &&
+       ball.y <= ice.y + ice.h + ball.r){
+      paddleBounce(ice, true);
+    }
+    if(ball.vx > 0 &&
+       ball.x + ball.r >= fire.x &&
+       ball.x + ball.r <= fire.x + fire.w + 20 &&
+       ball.y >= fire.y - ball.r &&
+       ball.y <= fire.y + fire.h + ball.r){
+      paddleBounce(fire, false);
+    }
+
+    if (powerUp.active) {
+      const dist = Math.hypot(ball.x - powerUp.x, ball.y - powerUp.y);
+      if (dist < ball.r + powerUp.r) {
+        powerUp.active = false;
+        playTone({freq: 500, slideTo: 900, duration: 0.15, type: 'sine', gain: 0.2});
+        if (powerUp.type === 'GROW') ball.r = 16;
+        if (powerUp.type === 'DOUBLE') ball.doublePoints = true;
+        if (powerUp.type === 'SHIELD') {
+          if (ball.vx < 0) ice.shield = true; else fire.shield = true;
+        }
+      }
+    }
+
+    if (ball.x < 10 && ice.shield) { ice.shield = false; ball.vx *= -1; sfxIceHit(); }
+    if (ball.x > BASE_W - 10 && fire.shield) { fire.shield = false; ball.vx *= -1; sfxFireHit(); }
+
+    if(ball.x < -30){
+      endRound('fire');
+    } else if(ball.x > BASE_W + 30){
+      endRound('ice');
+    }
+  }
+
+  /* ============ DYNAMIC BACKGROUND RENDER ============ */
+  function drawBackground(){
+    ctx.clearRect(0,0,BASE_W,BASE_H);
+
+    const pulse = Math.sin(state.elapsed * 3) * 0.03;
+    const iceProximity = clamp(1 - (ball.x / (BASE_W * 0.5)), 0, 1) * 0.15;
+    const fireProximity = clamp((ball.x - BASE_W * 0.5) / (BASE_W * 0.5), 0, 1) * 0.15;
+
+    // Auras laterales
+    const iceGlow = ctx.createRadialGradient(0, BASE_H/2, 50, 0, BASE_H/2, BASE_W * 0.6);
+    iceGlow.addColorStop(0, `rgba(47,216,255,${0.18 + pulse + iceProximity})`);
+    iceGlow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = iceGlow;
+    ctx.fillRect(0, 0, BASE_W/2, BASE_H);
+
+    const fireGlow = ctx.createRadialGradient(BASE_W, BASE_H/2, 50, BASE_W, BASE_H/2, BASE_W * 0.6);
+    fireGlow.addColorStop(0, `rgba(255,45,45,${0.18 + pulse + fireProximity})`);
+    fireGlow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = fireGlow;
+    ctx.fillRect(BASE_W/2, 0, BASE_W/2, BASE_H);
+
+    // Partículas de fondo
+    for(const p of state.ambientParticles){
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      ctx.fillStyle = p.type === 'ice' ? '#7df9ff' : '#ff8a1e';
+      ctx.shadowColor = p.type === 'ice' ? '#2fd8ff' : '#ff2d2d';
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Línea y círculo central
+    const ballCenterDist = Math.abs(ball.x - BASE_W/2);
+    const centerHighlight = clamp(1 - (ballCenterDist / 150), 0, 1);
+
+    ctx.save();
+    ctx.strokeStyle = `rgba(255,255,255,${0.18 + centerHighlight * 0.3})`;
+    ctx.shadowColor = '#ffffff';
+    ctx.shadowBlur = centerHighlight * 12;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([10,14]);
+    ctx.beginPath();
+    ctx.moveTo(BASE_W/2, 0);
+    ctx.lineTo(BASE_W/2, BASE_H);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = `rgba(255,255,255,${0.12 + centerHighlight * 0.3})`;
+    ctx.shadowColor = '#ffffff';
+    ctx.shadowBlur = centerHighlight * 15;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(BASE_W/2, BASE_H/2, 60, 0, Math.PI*2);
+    ctx.stroke();
+    ctx.restore();
+
+    if (ice.shield) { ctx.fillStyle = 'rgba(47,216,255,0.2)'; ctx.fillRect(0,0,8,BASE_H); }
+    if (fire.shield) { ctx.fillStyle = 'rgba(255,45,45,0.2)'; ctx.fillRect(BASE_W-8,0,8,BASE_H); }
+  }
+
+  function drawPaddle(p, colors){
+    ctx.save();
+    ctx.shadowColor = colors.glow;
+    ctx.shadowBlur = 22;
+    const grad = ctx.createLinearGradient(p.x,p.y,p.x,p.y+p.h);
+    grad.addColorStop(0, colors.top);
+    grad.addColorStop(0.5, colors.mid);
+    grad.addColorStop(1, colors.bottom);
+    ctx.fillStyle = p.frozenTimer > 0 ? '#6c8d9e' : grad;
+    roundRect(ctx, p.x, p.y, p.w, p.h, 8);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+    ctx.lineWidth = 1.5;
+    roundRect(ctx, p.x, p.y, p.w, p.h, 8);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function roundRect(ctx,x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);
+    ctx.arcTo(x,y,x+w,y,r);
+    ctx.closePath();
+  }
+
+  function drawBall(){
+    for(let i=0;i<ball.trail.length;i++){
+      const t = ball.trail[i];
+      const alpha = (i/ball.trail.length) * 0.35;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const grad = ctx.createRadialGradient(t.x,t.y,0,t.x,t.y,ball.r*1.6);
+      grad.addColorStop(0, ball.vx<0 ? '#7df9ff' : '#ff8a1e');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(t.x,t.y,ball.r*1.2,0,Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.translate(ball.x, ball.y);
+    ctx.scale(ball.scaleX, ball.scaleY);
+
+    const hue = ball.doublePoints ? '#ffff00' : (ball.vx < 0 ? '#a0f8ff' : '#ffd27a');
+    ctx.shadowColor = hue;
+    ctx.shadowBlur = 25;
+    const grad = ctx.createRadialGradient(-3,-3,1,0,0,ball.r);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(1, hue);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, ball.r, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawPowerUp() {
+    if (!powerUp.active) return;
+    ctx.save();
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = powerUp.type === 'GROW' ? '#7df9ff' : powerUp.type === 'DOUBLE' ? '#fff36b' : '#ff8a1e';
+    ctx.fillStyle = powerUp.type === 'GROW' ? '#2fd8ff' : powerUp.type === 'DOUBLE' ? '#fff36b' : '#ff2d2d';
+    ctx.beginPath();
+    ctx.arc(powerUp.x, powerUp.y, powerUp.r, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function render(){
+    ctx.save();
+    if(state.shake > 0){
+      const dx = (Math.random()-0.5)*state.shake;
+      const dy = (Math.random()-0.5)*state.shake;
+      ctx.translate(dx,dy);
+      state.shake *= 0.85;
+      if(state.shake < 0.4) state.shake = 0;
+    }
+
+    drawBackground();
+    drawPaddle(ice, {top:'#e8ffff', mid:'#2fd8ff', bottom:'#0a6cff', glow:'#2fd8ff'});
+    drawPaddle(fire, {top:'#fff36b', mid:'#ff8a1e', bottom:'#ff2d2d', glow:'#ff5a1e'});
+    drawPowerUp();
+    drawParticles();
+    drawBall();
+
+    ctx.restore();
+  }
+
+  /* ============ SCOREBOARD UI ============ */
+  const iceScoreEl = document.getElementById('iceScore');
+  const fireScoreEl = document.getElementById('fireScore');
+  function updateScoreboard(){
+    iceScoreEl.textContent = state.iceScore;
+    fireScoreEl.textContent = state.fireScore;
+  }
+  function pulseScore(id){
+    const el = document.getElementById(id);
+    el.classList.remove('pulse');
+    void el.offsetWidth;
+    el.classList.add('pulse');
+  }
+
+  /* ============ OVERLAY / START ============ */
+  const overlay = document.getElementById('overlay');
+
+  function showOverlay(title, text, btnText='INICIAR BATALLA'){
+    overlay.innerHTML = `
+      <h2>${title}</h2>
+      <p>${text}</p>
+      <div style="font-size:11px; opacity:0.8; margin-top:2px;">MODO DE JUEGO:</div>
+      <div class="mode-select">
+        <button class="opt-btn ${gameMode==='2P'?'active':''}" id="btnMode2P">2 JUGADORES</button>
+        <button class="opt-btn ${gameMode==='1P'?'active':''}" id="btnMode1P">1 JUGADOR (VS IA)</button>
+      </div>
+      <button class="btn" id="startBtn">▶ ${btnText}</button>
+      <div id="controlsHint">
+        <span>❄ HIELO: <b>W/S</b> (Poder: <b>ESPACIO</b>)</span>
+        <span class="fire">🔥 FUEGO: <b>↑/↓</b> (Poder: <b>ENTER</b>)</span>
+      </div>
+    `;
+    overlay.style.display = 'flex';
+    document.getElementById('startBtn').addEventListener('click', startGame);
+    document.getElementById('btnMode2P').onclick = (e) => { gameMode = '2P'; showOverlay(title, text, btnText); };
+    document.getElementById('btnMode1P').onclick = (e) => { gameMode = '1P'; showOverlay(title, text, btnText); };
+  }
+
+  function hideOverlay(){
+    overlay.style.display = 'none';
+  }
+
+  function goToMenu(){
+    state.running = false;
+    state.gamePaused = false;
+    stopMusic();
+    pauseOverlay.style.display = 'none';
+    pauseToggleBtn.textContent = '⏸';
+    state.iceScore = 0;
+    state.fireScore = 0;
+    updateScoreboard();
+    resetDifficulty();
+    resetBall();
+    state.particles = [];
+    ice.y = BASE_H/2 - ice.h/2;
+    fire.y = BASE_H/2 - fire.h/2;
+    showOverlay('NEON ARENA', 'Primero en llegar a <b>7 puntos</b> gana. La pelota acelera con cada rebote y el ángulo cambia según dónde golpee tu pala. ¡Domina tu elemento!');
+  }
+
+  function startGame(){
+    getAudioCtx();
+    if(audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume(); }
+    state.iceScore = 0;
+    state.fireScore = 0;
+    updateScoreboard();
+    resetDifficulty();
+    resetBall();
+    hideOverlay();
+    state.running = true;
+    state.paused = false;
+    state.gamePaused = false;
+    state.elapsed = 0;
+    pauseToggleBtn.textContent = '⏸';
+    pauseOverlay.style.display = 'none';
+    startMusic();
+    state.lastTime = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  /* ============ PAUSA MANUAL Y CONTROLES ============ */
+  const pauseToggleBtn = document.getElementById('pauseToggle');
+  const restartBtn = document.getElementById('restartBtn');
+  const menuBtn = document.getElementById('menuBtn');
+  const pauseOverlay = document.getElementById('pauseOverlay');
+  const resumeBtn = document.getElementById('resumeBtn');
+  const restartFromPauseBtn = document.getElementById('restartFromPauseBtn');
+  const menuFromPauseBtn = document.getElementById('menuFromPauseBtn');
+
+  function togglePause(){
+    if(!state.running) return;
+    state.gamePaused = !state.gamePaused;
+    if(state.gamePaused){
+      pauseToggleBtn.textContent = '▶';
+      pauseOverlay.style.display = 'flex';
+      stopMusic();
+    } else {
+      pauseToggleBtn.textContent = '⏸';
+      pauseOverlay.style.display = 'none';
+      state.lastTime = performance.now();
+      if(musicOn) startMusic();
+      requestAnimationFrame(loop);
+    }
+  }
+
+  function restartGame(){
+    state.gamePaused = false;
+    pauseOverlay.style.display = 'none';
+    pauseToggleBtn.textContent = '⏸';
+    state.iceScore = 0;
+    state.fireScore = 0;
+    updateScoreboard();
+    resetDifficulty();
+    resetBall();
+    state.elapsed = 0;
+    ice.y = BASE_H/2 - ice.h/2;
+    fire.y = BASE_H/2 - fire.h/2;
+    state.particles = [];
+    if(!state.running){
+      startGame();
+      return;
+    }
+    state.paused = true;
+    setTimeout(()=>{ state.paused = false; }, 500);
+    state.lastTime = performance.now();
+  }
+
+  pauseToggleBtn.addEventListener('click', togglePause);
+  restartBtn.addEventListener('click', restartGame);
+  menuBtn.addEventListener('click', goToMenu);
+  resumeBtn.addEventListener('click', togglePause);
+  restartFromPauseBtn.addEventListener('click', restartGame);
+  menuFromPauseBtn.addEventListener('click', goToMenu);
+
+  window.addEventListener('keydown', (e)=>{
+    const k = e.key.toLowerCase();
+    if(k === 'p' || k === 'escape'){
+      e.preventDefault();
+      togglePause();
+    }
+  });
+
+  /* ============ MAIN LOOP ============ */
+  function loop(now){
+    if(!state.running) return;
+
+    const dt = Math.min((now - state.lastTime) / 1000, 0.05);
+    state.lastTime = now;
+
+    if(state.gamePaused){
+      requestAnimationFrame(loop);
+      return;
+    }
+
+    updateAmbientParticles(dt);
+
+    if (state.hitStop > 0) {
+      state.hitStop -= dt;
+    } else {
+      updateInputFromKeys();
+      updateInputFromTouch();
+
+      if(!state.paused){
+        updateAI(dt);
+        updatePaddle(ice, dt);
+        updatePaddle(fire, dt);
+        updateBall(dt);
+        state.elapsed += dt;
+        updateDifficulty(dt);
+
+        if (!powerUp.active && Math.random() < 0.0015) spawnPowerUp();
+        if (powerUp.active) {
+          powerUp.timer -= dt;
+          if (powerUp.timer <= 0) powerUp.active = false;
+        }
+      } else {
+        updatePaddle(ice, dt);
+        updatePaddle(fire, dt);
+      }
+      updateParticles(dt);
+    }
+    updateSkillUI();
+    render();
+
+    requestAnimationFrame(loop);
+  }
+
+  showOverlay('NEON ARENA', 'Primero en llegar a <b>7 puntos</b> gana. La pelota acelera con cada rebote y el ángulo cambia según dónde golpee tu pala. ¡Domina tu elemento!');
+  updateSkillUI();
+  drawBackground();
+  drawPaddle(ice, {top:'#e8ffff', mid:'#2fd8ff', bottom:'#0a6cff', glow:'#2fd8ff'});
+  drawPaddle(fire, {top:'#fff36b', mid:'#ff8a1e', bottom:'#ff2d2d', glow:'#ff5a1e'});
+  drawBall();
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arcade Ruleta De Juegos</title>
+    <style>
+        :root {
+            --bg-color: #03050b;
+            --panel-bg: rgba(13, 20, 38, 0.92);
+            --accent-cyan: #00eaff;
+            --accent-pink: #ff1f8f;
+            --accent-green: #39ff14;
+            --accent-yellow: #fff200;
+            --accent-purple: #b026ff;
+            --text-color: #ffffff;
+            --font-code: 'Courier New', Courier, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            /* Fondo arcade mejorado con rejilla retro y viñeta luminosa */
+            background-color: var(--bg-color);
+            background-image:
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.3) 50%),
+                linear-gradient(90deg, rgba(0, 234, 255, 0.06) 1px, transparent 1px),
+                linear-gradient(rgba(0, 234, 255, 0.06) 1px, transparent 1px),
+                radial-gradient(circle at 50% 30%, #131c40 0%, #03050b 85%);
+            background-size: 100% 4px, 35px 35px, 35px 35px, 100% 100%;
+            color: var(--text-color);
+            font-family: var(--font-code);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: clamp(12px, 4vw, 20px);
+            overflow-x: hidden;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            font-size: clamp(1.35rem, 5.2vw, 2.2rem);
+            color: var(--accent-cyan);
+            text-shadow: 0 0 10px rgba(0, 234, 255, 0.9), 0 0 22px rgba(0, 234, 255, 0.5);
+            margin-bottom: 5px;
+            letter-spacing: 2px;
+            animation: titleFlicker 4.2s infinite;
+        }
+
+        @keyframes titleFlicker {
+            15%, 92%, 100% { opacity: 1; }
+            93% { opacity: 0.7; }
+            94% { opacity: 1; }
+            95% { opacity: 0.85; }
+            96% { opacity: 1; }
+        }
+
+        p.subtitle {
+            color: #8b9bb4;
+            font-size: 0.95rem;
+            text-shadow: 0 0 5px rgba(139, 155, 180, 0.5);
+        }
+
+        .main-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: clamp(16px, 4vw, 30px);
+            justify-content: center;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        /* Sección de la Ruleta */
+        .roulette-section {
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            border: 2px solid var(--accent-cyan);
+            border-radius: 14px;
+            padding: clamp(16px, 4vw, 25px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 0 30px rgba(0, 234, 255, 0.25), inset 0 0 20px rgba(0, 234, 255, 0.1);
+            flex: 1 1 340px;
+            width: 100%;
+            min-width: 0;
+            max-width: 460px;
+        }
+
+        .roulette-section h3 {
+            color: var(--accent-cyan);
+            letter-spacing: 1px;
+            text-shadow: 0 0 8px rgba(0, 234, 255, 0.6);
+        }
+
+        .wheel-container {
+            --wheel-d: clamp(220px, 62vw, 380px);
+            position: relative;
+            width: var(--wheel-d);
+            height: var(--wheel-d);
+            margin: 26px 0;
+        }
+
+        /* Aura ambiental detrás de la ruleta: respira en reposo, se intensifica al girar */
+        .wheel-container::before {
+            content: '';
+            position: absolute;
+            inset: calc(var(--wheel-d) * -0.09);
+            border-radius: 50%;
+            background: conic-gradient(
+                from 0deg,
+                var(--accent-pink),
+                var(--accent-cyan),
+                var(--accent-yellow),
+                var(--accent-green),
+                var(--accent-purple),
+                var(--accent-pink)
+            );
+            filter: blur(28px);
+            opacity: 0.35;
+            z-index: 0;
+            animation: auraSpin 10s linear infinite;
+            transition: opacity 0.4s ease;
+        }
+
+        .wheel-container.spinning::before {
+            opacity: 0.85;
+            animation-duration: 1.4s;
+            filter: blur(36px) saturate(1.4);
+        }
+
+        @keyframes auraSpin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Anillo de "bombillas" tipo feria/arcade que corren en secuencia */
+        .wheel-lights {
+            position: absolute;
+            inset: calc(var(--wheel-d) * -0.034);
+            border-radius: 50%;
+            background: repeating-conic-gradient(#fff 0deg 4deg, transparent 4deg 18deg);
+            -webkit-mask: radial-gradient(circle, transparent calc(50% - 11px), #000 calc(50% - 8px) calc(50% - 3px), transparent calc(50% - 1px));
+            mask: radial-gradient(circle, transparent calc(50% - 11px), #000 calc(50% - 8px) calc(50% - 3px), transparent calc(50% - 1px));
+            opacity: 0.8;
+            filter: drop-shadow(0 0 6px #fff);
+            animation: lightsChase 1.4s steps(18) infinite;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .wheel-container.spinning .wheel-lights {
+            animation-duration: 0.35s;
+            filter: drop-shadow(0 0 10px #fff) brightness(1.5);
+        }
+
+        @keyframes lightsChase {
+            to { transform: rotate(360deg); }
+        }
+
+        .pointer {
+            position: absolute;
+            top: calc(var(--wheel-d) * -0.037);
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: calc(var(--wheel-d) * 0.0395) solid transparent;
+            border-right: calc(var(--wheel-d) * 0.0395) solid transparent;
+            border-top: calc(var(--wheel-d) * 0.0737) solid var(--accent-pink);
+            z-index: 20;
+            filter: drop-shadow(0 0 10px var(--accent-pink));
+            animation: pointerPulse 1.6s ease-in-out infinite;
+            transform-origin: 50% 0%;
+        }
+
+        .pointer.impact {
+            animation: pointerImpact 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes pointerPulse {
+            0%, 100% { filter: drop-shadow(0 0 8px var(--accent-pink)); }
+            50% { filter: drop-shadow(0 0 16px var(--accent-pink)); }
+        }
+
+        @keyframes pointerImpact {
+            0% { transform: translateX(-50%) rotate(0deg); }
+            35% { transform: translateX(-50%) rotate(-14deg); }
+            65% { transform: translateX(-50%) rotate(8deg); }
+            100% { transform: translateX(-50%) rotate(0deg); }
+        }
+
+        .wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: calc(var(--wheel-d) * 0.0158) solid #1a2642;
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+            transition: transform 4.2s cubic-bezier(0.12, 0.72, 0.14, 1);
+            /* 5 sectores de 72 grados en orden horario exacto:
+               1: Magenta neón (0° - 72°)   -> Frontera Elemental
+               2: Cian eléctrico (72° - 144°) -> Mundo Aventura
+               3: Amarillo láser (144° - 216°) -> Pong Ice & Fire
+               4: Verde lima (216° - 288°)   -> Space Shooter
+               5: Púrpura UV (288° - 360°)   -> Zombie
+               El centro de cada sector está en (i*72 + 36)°. */
+            background:
+                radial-gradient(circle at 34% 24%, rgba(255, 255, 255, 0.3), transparent 42%),
+                conic-gradient(
+                    #ff1f8f 0deg 72deg,
+                    #00eaff 72deg 144deg,
+                    #fff200 144deg 216deg,
+                    #39ff14 216deg 288deg,
+                    #b026ff 288deg 360deg
+                );
+            background-blend-mode: overlay;
+            box-shadow: 0 0 25px rgba(0, 0, 0, 0.9), inset 0 0 20px rgba(0, 0, 0, 0.6);
+        }
+
+        .wheel-container.spinning .wheel {
+            box-shadow: 0 0 45px rgba(0, 234, 255, 0.5), inset 0 0 20px rgba(0, 0, 0, 0.6);
+        }
+
+        /* Centrado radial matemático: cada .wheel-slice se ancla en el centro exacto de la
+           rueda y rota el ángulo del centro de su sector (36°, 108°, 180°, 252°, 324° =
+           i*72 + 36). El contenido se desplaza a lo largo de ese eje una distancia fija
+           (radio), quedando perfectamente centrado sobre la bisectriz del sector, tanto
+           horizontal como radialmente. */
+        .wheel-slice {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            transform: rotate(var(--angle));
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        .wheel-slice-content {
+            position: absolute;
+            left: 0;
+            top: 0;
+            transform: translate(-50%, calc(var(--wheel-d) * -0.363));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: calc(var(--wheel-d) * 0.32);
+        }
+
+        .slice-label {
+            font-size: clamp(0.90rem, calc(var(--wheel-d) * 0.0224), 0.90rem);
+            font-weight: bold;
+            color: #0b0f19;
+            text-shadow: 0 0 3px rgba(255, 255, 255, 0.9), 0 0 1px rgba(255, 255, 255, 0.9);
+            text-align: center;
+            line-height: 1.15;
+        }
+
+        .wheel-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: calc(var(--wheel-d) * 0.224);
+            height: calc(var(--wheel-d) * 0.224);
+            background: #0b0f19;
+            border: calc(var(--wheel-d) * 0.0079) solid var(--accent-cyan);
+            border-radius: 50%;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            box-shadow: 0 0 15px var(--accent-cyan);
+            animation: centerPulse 2.4s ease-in-out infinite;
+        }
+
+        @keyframes centerPulse {
+            0%, 100% { box-shadow: 0 0 15px var(--accent-cyan); }
+            50% { box-shadow: 0 0 26px var(--accent-cyan), 0 0 40px rgba(0, 234, 255, 0.4); }
+        }
+
+        .wheel-center span {
+            font-size: clamp(0.90rem, calc(var(--wheel-d) * 0.0153), 0.90rem);
+            font-weight: bold;
+            color: var(--accent-cyan);
+            line-height: 1.1;
+            letter-spacing: 1px;
+            text-shadow: 0 0 6px var(--accent-cyan);
+        }
+
+        /* Partículas de celebración al detenerse la ruleta */
+        .wheel-particle {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 30;
+            animation: particleFly 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+        }
+
+        @keyframes particleFly {
+            0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0); opacity: 0; }
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        button, .audio-toggle {
+            background: transparent;
+            border: 2px solid var(--accent-cyan);
+            color: var(--accent-cyan);
+            padding: 10px 15px;
+            font-family: var(--font-code);
+            font-weight: bold;
+            font-size: 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-shadow: 0 0 5px rgba(0, 234, 255, 0.4);
+            text-align: center;
+        }
+
+        button:hover, .audio-toggle:hover {
+            background: var(--accent-cyan);
+            color: var(--bg-color);
+            box-shadow: 0 0 15px var(--accent-cyan);
+            transform: translateY(-2px);
+        }
+
+        button:active, .audio-toggle:active {
+            transform: translateY(0) scale(0.97);
+        }
+
+        button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        .audio-toggle {
+            font-size: 0.8rem;
+            border-color: var(--accent-yellow);
+            color: var(--accent-yellow);
+            text-shadow: 0 0 5px rgba(255, 242, 0, 0.4);
+        }
+        .audio-toggle:hover {
+            background: var(--accent-yellow);
+            color: var(--bg-color);
+            box-shadow: 0 0 15px var(--accent-yellow);
+        }
+
+        /* Sección de Apartados / Juegos */
+        .games-section {
+            flex: 2 1 320px;
+            min-width: 0;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .selector-bar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .selector-bar select {
+            flex: 1;
+            background: var(--panel-bg);
+            border: 2px solid #304ffe;
+            color: var(--text-color);
+            padding: 12px;
+            border-radius: 6px;
+            font-family: var(--font-code);
+            font-size: 0.95rem;
+            outline: none;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(48, 79, 254, 0.2);
+        }
+
+        .game-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            border: 2px solid #304ffe;
+            border-radius: 14px;
+            padding: clamp(16px, 4vw, 25px);
+            min-height: 320px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 0 25px rgba(48, 79, 254, 0.25);
+        }
+
+        .game-card {
+            display: none;
+        }
+
+        .game-card.active {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        .game-card.win-flash {
+            animation: fadeIn 0.4s ease-in-out, winFlash 1s ease-out;
+        }
+
+        @keyframes winFlash {
+            0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+            25% { box-shadow: 0 0 35px 6px rgba(255, 255, 255, 0.85); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+        }
+
+        .game-title {
+            font-size: clamp(1.1rem, 4vw, 1.5rem);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .game-desc {
+            color: #b0c4de;
+            line-height: 1.5;
+            font-size: 0.95rem;
+        }
+        .game-screenshot {
+            width: 100%;
+            max-height: 100%;
+            border-radius: 12px;
+            border: 2px solid rgb(255, 255, 255);
+            box-shadow: 0 0 18px rgba(4, 242, 234, 0.312);
+            display: block;
+            object-fit: cover;
+            margin-top: 10px;
+            transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.4s ease;
+        }
+
+        .game-screenshot:hover {
+            transform: scale(1.03);  /* Efecto de zoom sutil (crece un 3%) */
+             box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35); /* Sombra más pronunciada al elevarse */
+}
+        .game-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            width: fit-content;
+        }
+
+        .btn-launch {
+            background: var(--accent-green);
+            color: #0b0f19;
+            border: 2px solid var(--accent-green);
+            text-align: center;
+            text-decoration: none;
+            margin-top: 15px;
+            display: block;
+            padding: 12px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .btn-launch:hover {
+            background: #1c8a0c;
+            color: #fff;
+            box-shadow: 0 0 15px var(--accent-green);
+        }
+
+        /* Temáticas de colores individuales — alineadas 1:1 con el color de cada sector de la ruleta */
+        #card-1 { border-color: var(--accent-pink); }
+        #card-1 .game-title { color: var(--accent-pink); }
+        #card-1 .game-badge { background: rgba(255, 31, 143, 0.2); color: var(--accent-pink); border: 1px solid var(--accent-pink); }
+
+        #card-2 { border-color: var(--accent-cyan); }
+        #card-2 .game-title { color: var(--accent-cyan); }
+        #card-2 .game-badge { background: rgba(0, 234, 255, 0.2); color: var(--accent-cyan); border: 1px solid var(--accent-cyan); }
+
+        #card-3 { border-color: var(--accent-yellow); }
+        #card-3 .game-title { color: var(--accent-yellow); }
+        #card-3 .game-badge { background: rgba(255, 242, 0, 0.2); color: var(--accent-yellow); border: 1px solid var(--accent-yellow); }
+
+        #card-4 { border-color: var(--accent-green); }
+        #card-4 .game-title { color: var(--accent-green); }
+        #card-4 .game-badge { background: rgba(57, 255, 20, 0.2); color: var(--accent-green); border: 1px solid var(--accent-green); }
+
+        #card-5 { border-color: var(--accent-purple); }
+        #card-5 .game-title { color: var(--accent-purple); }
+        #card-5 .game-badge { background: rgba(176, 38, 255, 0.2); color: var(--accent-purple); border: 1px solid var(--accent-purple); }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-display {
+            margin-top: 10px;
+            font-size: 0.9rem;
+            color: var(--accent-yellow);
+            text-align: center;
+            min-height: 20px;
+            text-shadow: 0 0 5px rgba(255, 242, 0, 0.4);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .wheel-container::before,
+            .wheel-lights,
+            .pointer,
+            .wheel-center,
+            h1 {
+                animation: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>⚡ ARCADE - RULETA DE JUEGOS ⚡</h1>
+        <p class="subtitle">Gira la ruleta y descubre tu próximo juego favorito</p>
+    </header>
+
+    <div class="main-container">
+        <!-- Ruleta -->
+        <div class="roulette-section">
+            <h3>[ DISFRUTA LA RULETA DE JUEGOS]</h3>
+            <div class="wheel-container" id="wheel-container">
+                <div class="pointer" id="pointer"></div>
+                <div class="wheel" id="wheel">
+                    <!-- Textos e iconos dentro de cada sector de la ruleta -->
+                    <!-- Sector 1 (centro en 36°) -->
+                    <div class="wheel-slice" style="--angle:36deg">
+                        <div class="wheel-slice-content">
+                            <span class="slice-label">🔥 Frontera Elemental</span>
+                        </div>
+                    </div>
+                    <!-- Sector 2 (centro en 108°) -->
+                    <div class="wheel-slice" style="--angle:108deg">
+                        <div class="wheel-slice-content">
+                            <span class="slice-label">🌐 Mundo Aventura</span>
+                        </div>
+                    </div>
+                    <!-- Sector 3 (centro en 180°) -->
+                    <div class="wheel-slice" style="--angle:180deg">
+                        <div class="wheel-slice-content">
+                            <span class="slice-label">❄️ Pong Ice & Fire</span>
+                        </div>
+                    </div>
+                    <!-- Sector 4 (centro en 252°) -->
+                    <div class="wheel-slice" style="--angle:252deg">
+                        <div class="wheel-slice-content">
+                            <span class="slice-label">🚀 Space Shooter</span>
+                        </div>
+                    </div>
+                    <!-- Sector 5 (centro en 324°) -->
+                    <div class="wheel-slice" style="--angle:324deg">
+                        <div class="wheel-slice-content">
+                            <span class="slice-label">🧟 Zombie</span>
+                        </div>
+                    </div>
+
+
+                    <div class="wheel-center">
+                        <span>JUEGO<br>RANDOM</span>
+                    </div>
+                </div>
+            </div>
+            <div class="controls">
+                <button id="spin-btn">GIRAR RULETA</button>
+                <button class="audio-toggle" id="audio-btn">🔊 ACTIVAR MÚSICA ARCADE</button>
+            </div>
+            <div class="result-display" id="result-text">Estado: Listo para girar</div>
+        </div>
+
+        <!-- Apartados de Juegos -->
+        <div class="games-section">
+            <div class="selector-bar">
+                <select id="game-selector">
+                    <option value="" disabled selected>-- O seleccionar manualmente un juego --</option>
+                    <option value="1">1. Frontera Elemental</option>
+                    <option value="2">2. Mundo Aventura</option>
+                    <option value="3">3. Pong Ice and Fire</option>
+                    <option value="4">4. Space Shooter</option>
+                    <option value="5">5. Zombie</option>
+                </select>
+            </div>
+
+            <div class="game-panel">
+                <!-- 1. Frontera Elemental -->
+                <div class="game-card active" id="card-1">
+                    <div>
+                        <span class="game-badge">Defiende tu territorio</span>
+                        <h2 class="game-title">🔥 1. Frontera Elemental</h2>
+                        <p class="game-desc">Sumérgete en un duelo épico en la arena de la Frontera Elemental, donde se enfrentan el Frost Kingdom y el Inferno Empire. Controla las fuerzas opuestas del hielo y el fuego con selectores de dificultad avanzados, efectos de partículas orbitales y sistemas dinámicos de combate.</p>
+                        <img class="game-screenshot" src="img/img2.png" alt="Captura de pantalla de Frontera Elemental">
+                    </div>
+                    <a href="frontera-elemental.html" class="btn-launch" target="_blank">EJECUTAR</a>
+                </div>
+
+                <!-- 2. Mundo Aventura -->
+                <div class="game-card" id="card-2">
+                    <div>
+                        <span class="game-badge">Sumérgete en un mundo de aventuras</span>
+                        <h2 class="game-title">🌐 2. Mundo Aventura</h2>
+                        <p class="game-desc">Navega por mundos utiliza tus habilidades para recorrer y obtener el mayor puntaje.</p>
+                        <img class="game-screenshot" src="img/img4.png" alt="Captura de pantalla de Pong Ice and Fire">
+                    </div>
+                    <a href="codigo_aventura_completo.html" class="btn-launch" target="_blank">EJECUTAR</a>
+                </div>
+
+                <!-- 3. Pong Ice and Fire -->
+                <div class="game-card" id="card-3">
+                    <div>
+                        <span class="game-badge">Desafia a tus amigos</span>
+                        <h2 class="game-title">❄️🔥 3. Pong Ice and Fire</h2>
+                        <p class="game-desc">Disfruta de una experiencia definitiva en la Neon Arena donde compiten el Frost Kingdom contra el Inferno Empire. Atrapa Power-Ups (crecimiento, dobles puntos y escudos) y activa habilidades únicas de congelación o dash táctico para llegar a los 7 puntos de victoria</p>
+                        <img class="game-screenshot" src="img/img1.png" alt="Captura de pantalla de Frontera Elemental">
+                    </div>
+                    <a href="pong-ice-and-fire.html" class="btn-launch" target="_blank">EJECUTAR</a>
+                </div>
+
+                <!-- 4. Space Shooter -->
+                <div class="game-card" id="card-4">
+                    <div>
+                        <span class="game-badge">Destruye asteroides</span>
+                        <h2 class="game-title">🚀 4. Space Shooter</h2>
+                        <p class="game-desc">Destruye meteoros espaciales que amenazan con la desturcción de la nave. Administra el buffer de disparos y destruye al jefe</p>
+                        <img class="game-screenshot" src="img/img3.png" alt="Captura de pantalla de Space Shooter">
+                    </div>
+                    <a href="juego nave.html" class="btn-launch" target="_blank">EJECUTAR</a>
+                </div>
+
+                <!-- 5. Zombie -->
+                <div class="game-card" id="card-5">
+                    <div>
+                        <span class="game-badge">Ciberseguridad / Firewall</span>
+                        <h2 class="game-title">🧟 5. Zombie</h2>
+                        <p class="game-desc">Filtros de red caídos y scripts maliciosos de tipo "virus zombie" intentan colapsar el servidor principal. Despliega contramedidas de cortafuegos y parches de seguridad para contener la infección digital.</p>
+                    </div>
+                    <a href="antipirata_v2.html" class="btn-launch" target="_blank">EJECUTAR</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const gamesData = [
+            { id: 1, name: "Frontera Elemental" },
+            { id: 2, name: "Mundo Aventura" },
+            { id: 3, name: "Pong Ice and Fire" },
+            { id: 4, name: "Space Shooter" },
+            { id: 5, name: "Zombie" }
+        ];
+
+        // Colores neón de cada sector, en el mismo orden que el conic-gradient del CSS
+        const sectorColors = ['#ff1f8f', '#00eaff', '#fff200', '#39ff14', '#b026ff'];
+
+        const wheel = document.getElementById('wheel');
+        const wheelContainer = document.getElementById('wheel-container');
+        const pointerEl = document.getElementById('pointer');
+        const spinBtn = document.getElementById('spin-btn');
+        const resultText = document.getElementById('result-text');
+        const gameSelector = document.getElementById('game-selector');
+        const gameCards = document.querySelectorAll('.game-card');
+        const audioBtn = document.getElementById('audio-btn');
+
+        let currentRotation = 0;
+        let isSpinning = false;
+        let audioCtx = null;
+        let masterGain = null;
+        let isMusicPlaying = false;
+        let musicInterval = null;
+
+        // ============================================================
+        // SISTEMA DE AUDIO AVANZADO (Web Audio API)
+        // ============================================================
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                masterGain = audioCtx.createGain();
+                masterGain.gain.value = 0.9;
+                const compressor = audioCtx.createDynamicsCompressor();
+                masterGain.connect(compressor);
+                compressor.connect(audioCtx.destination);
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // Buffer de ruido blanco reutilizable para clics mecánicos y "shimmer"
+        function createNoiseBuffer(duration) {
+            const bufferSize = Math.max(1, Math.floor(audioCtx.sampleRate * duration));
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+            return buffer;
+        }
+
+        // Tic-tac mecánico: oscilador tonal + transitorio de ruido filtrado (efecto "clic de rueda")
+        function playTick(intensity) {
+            intensity = intensity || 1;
+            try {
+                initAudio();
+                const t = audioCtx.currentTime;
+
+                const osc = audioCtx.createOscillator();
+                const oGain = audioCtx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(650 * intensity, t);
+                osc.frequency.exponentialRampToValueAtTime(180, t + 0.05);
+                oGain.gain.setValueAtTime(0.16, t);
+                oGain.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+                osc.connect(oGain);
+                oGain.connect(masterGain);
+                osc.start(t);
+                osc.stop(t + 0.06);
+
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = createNoiseBuffer(0.02);
+                const nFilter = audioCtx.createBiquadFilter();
+                nFilter.type = 'highpass';
+                nFilter.frequency.value = 2600;
+                const nGain = audioCtx.createGain();
+                nGain.gain.setValueAtTime(0.22, t);
+                nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+                noise.connect(nFilter);
+                nFilter.connect(nGain);
+                nGain.connect(masterGain);
+                noise.start(t);
+            } catch (e) {
+                console.log("Audio bloqueado o no soportado", e);
+            }
+        }
+
+        // Jingle de victoria: arpegio de 4 notas (triángulo+seno), sub-bajo de impacto y brillo final de ruido
+        function playWinJingle() {
+            try {
+                initAudio();
+                const t0 = audioCtx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5 E5 G5 C6
+
+                notes.forEach((freq, i) => {
+                    const start = t0 + i * 0.13;
+                    const osc1 = audioCtx.createOscillator();
+                    const osc2 = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc1.type = 'triangle';
+                    osc2.type = 'sine';
+                    osc1.frequency.value = freq;
+                    osc2.frequency.value = freq * 2;
+                    gain.gain.setValueAtTime(0.0001, start);
+                    gain.gain.exponentialRampToValueAtTime(0.22, start + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
+                    osc1.connect(gain);
+                    osc2.connect(gain);
+                    gain.connect(masterGain);
+                    osc1.start(start);
+                    osc2.start(start);
+                    osc1.stop(start + 0.45);
+                    osc2.stop(start + 0.45);
+                });
+
+                const shimmerStart = t0 + notes.length * 0.13;
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = createNoiseBuffer(0.6);
+                const bp = audioCtx.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.frequency.value = 6000;
+                bp.Q.value = 0.6;
+                const sGain = audioCtx.createGain();
+                sGain.gain.setValueAtTime(0.15, shimmerStart);
+                sGain.gain.exponentialRampToValueAtTime(0.001, shimmerStart + 0.6);
+                noise.connect(bp);
+                bp.connect(sGain);
+                sGain.connect(masterGain);
+                noise.start(shimmerStart);
+
+                const sub = audioCtx.createOscillator();
+                const subGain = audioCtx.createGain();
+                sub.type = 'sine';
+                sub.frequency.setValueAtTime(110, t0);
+                sub.frequency.exponentialRampToValueAtTime(55, t0 + 0.3);
+                subGain.gain.setValueAtTime(0.3, t0);
+                subGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.35);
+                sub.connect(subGain);
+                subGain.connect(masterGain);
+                sub.start(t0);
+                sub.stop(t0 + 0.35);
+            } catch (e) {
+                console.log("Audio bloqueado o no soportado", e);
+            }
+        }
+
+        // Programa los tics del giro siguiendo una curva de desaceleración (easeOutQuint),
+        // simulando el traqueteo real de una rueda física que se frena progresivamente.
+        function scheduleWheelTicks(duration, totalDelta) {
+            const pinAngle = 24; // un "diente" cada 24 grados recorridos
+            const easeOutQuint = (t) => 1 - Math.pow(1 - t, 5);
+            const steps = 500;
+            let lastPin = 0;
+            for (let s = 1; s <= steps; s++) {
+                const t = s / steps;
+                const progressAngle = easeOutQuint(t) * totalDelta;
+                const pinIndex = Math.floor(progressAngle / pinAngle);
+                if (pinIndex > lastPin) {
+                    lastPin = pinIndex;
+                    const timeMs = t * duration;
+                    const intensity = 0.85 + (1 - t) * 0.6; // tics más agudos cuando la rueda va rápido
+                    setTimeout(() => playTick(intensity), timeMs);
+                }
+            }
+        }
+
+        // Música ambiente de fondo (mini-secuencia estilo chiptune: lead + bajo filtrado)
+        function toggleArcadeMusic() {
+            initAudio();
+            isMusicPlaying = !isMusicPlaying;
+
+            if (isMusicPlaying) {
+                audioBtn.textContent = "🔇 DESACTIVAR MÚSICA ARCADE";
+                audioBtn.style.borderColor = "#39ff14";
+                audioBtn.style.color = "#39ff14";
+
+                const leadNotes = [392.00, 440.00, 523.25, 587.33, 659.25, 783.99];
+                const bassNotes = [98.00, 110.00, 130.81];
+                let step = 0;
+
+                musicInterval = setInterval(() => {
+                    if (!isMusicPlaying) return;
+                    try {
+                        const t = audioCtx.currentTime;
+
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(leadNotes[Math.floor(Math.random() * leadNotes.length)], t);
+                        gain.gain.setValueAtTime(0.05, t);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+                        osc.connect(gain);
+                        gain.connect(masterGain);
+                        osc.start(t);
+                        osc.stop(t + 0.18);
+
+                        if (step % 2 === 0) {
+                            const bosc = audioCtx.createOscillator();
+                            const bgain = audioCtx.createGain();
+                            const bf = audioCtx.createBiquadFilter();
+                            bf.type = 'lowpass';
+                            bf.frequency.value = 420;
+                            bosc.type = 'square';
+                            bosc.frequency.setValueAtTime(bassNotes[Math.floor(Math.random() * bassNotes.length)], t);
+                            bgain.gain.setValueAtTime(0.08, t);
+                            bgain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+                            bosc.connect(bf);
+                            bf.connect(bgain);
+                            bgain.connect(masterGain);
+                            bosc.start(t);
+                            bosc.stop(t + 0.35);
+                        }
+                        step++;
+                    } catch (e) {}
+                }, 220);
+            } else {
+                audioBtn.textContent = "🔊 ACTIVAR MÚSICA ARCADE";
+                audioBtn.style.borderColor = "#fff200";
+                audioBtn.style.color = "#fff200";
+                if (musicInterval) clearInterval(musicInterval);
+            }
+        }
+
+        audioBtn.addEventListener('click', toggleArcadeMusic);
+
+        // ============================================================
+        // EFECTOS VISUALES: partículas de celebración
+        // ============================================================
+        function spawnParticles(color) {
+            const rect = wheelContainer.getBoundingClientRect();
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            const count = 28;
+
+            for (let i = 0; i < count; i++) {
+                const p = document.createElement('div');
+                p.className = 'wheel-particle';
+                const angle = Math.random() * Math.PI * 2;
+                const distance = 90 + Math.random() * 90;
+                const dx = Math.cos(angle) * distance;
+                const dy = Math.sin(angle) * distance;
+                p.style.setProperty('--dx', `${dx}px`);
+                p.style.setProperty('--dy', `${dy}px`);
+                p.style.left = `${centerX}px`;
+                p.style.top = `${centerY}px`;
+                p.style.background = color;
+                p.style.boxShadow = `0 0 8px ${color}, 0 0 16px ${color}`;
+                wheelContainer.appendChild(p);
+                p.addEventListener('animationend', () => p.remove());
+            }
+        }
+
+        // ============================================================
+        // LÓGICA DE JUEGOS / SELECCIÓN
+        // ============================================================
+        function setActiveGame(id, isWheelWin) {
+            gameCards.forEach(card => card.classList.remove('active', 'win-flash'));
+            const targetCard = document.getElementById(`card-${id}`);
+            if (targetCard) {
+                targetCard.classList.add('active');
+                if (isWheelWin) {
+                    // Forzar reflow para poder relanzar la animación si se repite el mismo juego
+                    void targetCard.offsetWidth;
+                    targetCard.classList.add('win-flash');
+                    targetCard.addEventListener('animationend', () => {
+                        targetCard.classList.remove('win-flash');
+                    }, { once: true });
+                }
+            }
+            gameSelector.value = id;
+            if (isWheelWin) {
+                playWinJingle();
+            } else {
+                playTick(1);
+            }
+        }
+
+        gameSelector.addEventListener('change', (e) => {
+            if (!isSpinning) {
+                setActiveGame(e.target.value, false);
+                resultText.textContent = `Seleccionado manualmente: Juego #${e.target.value}`;
+            }
+        });
+
+        // ============================================================
+        // LÓGICA DE GIRO — matemática validada y sincronizada
+        // ============================================================
+        spinBtn.addEventListener('click', () => {
+            if (isSpinning) return;
+            isSpinning = true;
+            spinBtn.disabled = true;
+            resultText.textContent = "Girando ruleta...";
+            wheelContainer.classList.add('spinning');
+            playTick(1.3);
+
+            const totalSectors = 5;
+            const degreesPerSector = 360 / totalSectors; // 72°
+
+            // Sector ganador aleatorio (0 a 4)
+            const randomSector = Math.floor(Math.random() * totalSectors);
+
+            // Centro angular del sector ganador, medido en sentido horario desde arriba (0°)
+            const targetSectorCenterAngle = (randomSector * degreesPerSector) + (degreesPerSector / 2);
+
+            // Ángulo (mod 360) al que debe quedar la rueda para que ese centro caiga
+            // exactamente bajo el puntero fijo de las 12 en punto: (centro + R) mod 360 = 0
+            const targetMod = (360 - targetSectorCenterAngle + 360) % 360;
+            const currentMod = ((currentRotation % 360) + 360) % 360;
+
+            // Cuánto falta girar en sentido horario desde la posición actual hasta el objetivo
+            const deltaToTarget = (targetMod - currentMod + 360) % 360;
+
+            // Vueltas completas extra (de 5 a 8) para dar sensación de giro largo
+            const extraSpins = 360 * (5 + Math.floor(Math.random() * 4));
+
+            const totalDelta = extraSpins + deltaToTarget;
+            const newRotation = currentRotation + totalDelta;
+
+            // Fase 1: giro principal con leve "overshoot" mecánico
+            const overshoot = 9;
+            const mainDuration = 4200;
+            const settleDuration = 380;
+
+            wheel.style.transition = `transform ${mainDuration}ms cubic-bezier(0.12, 0.72, 0.14, 1)`;
+            wheel.style.transform = `rotate(${newRotation + overshoot}deg)`;
+
+            scheduleWheelTicks(mainDuration - 250, totalDelta);
+
+            // Fase 2: rebote de asentamiento (efecto "clunk" físico del freno)
+            setTimeout(() => {
+                wheel.style.transition = `transform ${settleDuration}ms cubic-bezier(0.34, 1.56, 0.64, 1)`;
+                wheel.style.transform = `rotate(${newRotation}deg)`;
+                pointerEl.classList.add('impact');
+            }, mainDuration);
+
+            // Fase 3: resultado, celebración y limpieza de estado
+            setTimeout(() => {
+                currentRotation = newRotation;
+                isSpinning = false;
+                spinBtn.disabled = false;
+                wheelContainer.classList.remove('spinning');
+                pointerEl.classList.remove('impact');
+
+                const winningIndex = randomSector + 1; // ID del juego (1 a 5)
+                const winColor = sectorColors[randomSector];
+
+                setActiveGame(winningIndex, true);
+                spawnParticles(winColor);
+                resultText.textContent = `¡Ruleta detenida! Seleccionado: ${gamesData[winningIndex - 1].name}`;
+            }, mainDuration + settleDuration);
+        });
+    </script>
+</body>
+</html>
