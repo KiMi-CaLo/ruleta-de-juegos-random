@@ -101,8 +101,8 @@
   #menu_coverUI{
     position:fixed; inset:0; z-index:20;
     display:flex; flex-direction:column; align-items:center;
-    pointer-events:none;
-    padding:calc(100px + var(--sat)) calc(20px + var(--sar)) calc(6px + var(--sab)) calc(20px + var(--sal));
+    pointer-events:auto;
+    padding:calc(70px + var(--sat)) calc(20px + var(--sar)) calc(20px + var(--sab)) calc(20px + var(--sal));
     overflow-y:auto;
     -webkit-overflow-scrolling:touch;
     overscroll-behavior:contain;
@@ -140,7 +140,7 @@
     pointer-events:auto;
     display:flex; gap:18px; justify-content:center; flex-wrap:wrap;
     width:100%; max-width:920px;
-    margin-top:clamp(160px, 30vh, 280px);
+    margin-top:clamp(30px, 6vh, 70px);
   }
   .world-card{
     flex:1 1 220px; max-width:280px;
@@ -277,10 +277,11 @@
   #menu_contactBar a:hover{ text-decoration:underline; }
 
   @media (max-width:640px){
-    #menu_coverUI{ padding:calc(86px + var(--sat)) calc(14px + var(--sar)) calc(28px + var(--sab)) calc(14px + var(--sal)); }
+    #menu_coverUI{ padding:calc(60px + var(--sat)) calc(14px + var(--sar)) calc(28px + var(--sab)) calc(14px + var(--sal)); }
     .cover-hint{ margin-bottom:16px; }
-    #menu_worldRow{ flex-direction:column; align-items:stretch; max-width:360px; margin-top:clamp(140px, 30vh, 220px); }
-    .world-card{ max-width:none; }
+    #menu_worldRow{ flex-direction:column; align-items:stretch; max-width:360px; gap:12px; margin-top:clamp(24px, 5vh, 60px); }
+    .world-card{ max-width:none; padding:12px 14px 14px; }
+    .world-emoji{ font-size:28px; margin-bottom:4px; }
     #menu_detailPanel{ max-width:none; }
   }
 
@@ -296,7 +297,7 @@
     .cover-title{ font-size:clamp(28px, 6vw, 52px); margin:2px 0 2px; }
     .cover-sub{ font-size:13px; margin-bottom:4px; }
     .cover-hint{ margin-bottom:8px; }
-    #menu_worldRow{ gap:10px; margin-top:clamp(60px, 20vh, 120px); }
+    #menu_worldRow{ gap:10px; margin-top:clamp(16px, 6vh, 40px); }
     .world-card{ padding:10px 12px 12px; }
     .world-emoji{ font-size:24px; margin-bottom:4px; }
     .world-name{ font-size:16px; }
